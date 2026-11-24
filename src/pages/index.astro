@@ -1,0 +1,71 @@
+---
+import Base from '../layouts/Base.astro';
+import SiteFooter from '../components/SiteFooter.astro';
+import { SITE } from '../site';
+import { getWork, getPosts, formatDate } from '../lib';
+
+// Drafts stay listed (as "soon") but aren't linked or built in production.
+const showDrafts = import.meta.env.DEV;
+const work = await getWork();
+const posts = await getPosts();
+---
+<Base>
+  <main class="page">
+    <header>
+      <a href="/" class="mono" style="font-size:14px;font-weight:500" aria-current="page">{SITE.domain}</a>
+    </header>
+
+    <section class="stack" aria-labelledby="name">
+      <h1 id="name">{SITE.name}</h1>
+      <p class="lede">{SITE.tagline}</p>
+      <p style="margin:0;font-size:14px" class="muted"><span style="color:var(--fg)">Now</span> — {SITE.now}</p>
+      <p class="mono muted" style="margin:0;font-size:13px">{SITE.location}</p>
+    </section>
+
+    <section class="list" aria-labelledby="work">
+      <h2 id="work" class="label">Selected work</h2>
+      {work.map(({ id, data }) => {
+        const live = !data.draft || showDrafts;
+        const Tag = live ? 'a' : 'div';
+        return (
+          <Tag href={live ? `/work/${id}` : undefined} class="row">
+            <div class="row-head">
+              <span class="row-title">{data.title}</span>
+              <span class="row-meta">{live ? <>case study <span class="arr">→</span></> : 'soon'}</span>
+            </div>
+            <span class="row-desc">{data.summary}</span>
+          </Tag>
+        );
+      })}
+    </section>
+
+    <section class="list" aria-labelledby="experience">
+      <h2 id="experience" class="label">Experience</h2>
+      <div class="timeline">
+        {SITE.experience.map((e) => (
+          <>
+            <span>{e.role} <span class="muted">· {e.org}</span></span>
+            <span class="mono muted" style="font-size:13px">{e.period}</span>
+          </>
+        ))}
+      </div>
+      <p class="mono muted" style="margin:12px 0 0;font-size:13px">{SITE.stack.join(' · ')}</p>
+    </section>
+
+    <section class="list" aria-labelledby="writing">
+      <h2 id="writing" class="label">Writing</h2>
+      {posts.map(({ id, data }) => {
+        const live = !data.draft || showDrafts;
+        const Tag = live ? 'a' : 'div';
+        return (
+          <Tag href={live ? `/writing/${id}` : undefined} class="row compact">
+            <span>{data.title}</span>
+            <span class="row-meta">{data.draft ? 'soon' : formatDate(data.date)}</span>
+          </Tag>
+        );
+      })}
+    </section>
+
+    <SiteFooter />
+  </main>
+</Base>
