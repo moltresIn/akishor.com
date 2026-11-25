@@ -1,0 +1,5 @@
+---
+// Stand-in for a screenshot. Replace with <Image src={...} alt="..." /> from astro:assets.
+interface Props { label: string }
+---
+<div class="placeholder" role="img" aria-label={Astro.props.label}>[{Astro.props.label}]</div>
