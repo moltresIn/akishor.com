@@ -1,0 +1,57 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../site';
+import { getWork, getPublishedWork } from '../../lib';
+
+export async function getStaticPaths() {
+  const all = await getWork();
+  const published = await getPublishedWork();
+  return published.map((entry) => {
+    const i = all.findIndex((e) => e.id === entry.id);
+    const next = published.find((e) => all.indexOf(e) > i) ?? null;
+    return { params: { id: entry.id }, props: { entry, next } };
+  });
+}
+
+const { entry, next } = Astro.props;
+const { data } = entry;
+const { Content } = await render(entry);
+const ext = (href: string) => /^https?:/.test(href);
+---
+<Base title={data.title} description={data.lede}>
+  <main class="page case">
+    <header class="case-header">
+      <a href="/" class="mono muted" style="font-size:14px">← {SITE.domain}</a>
+      {data.links.length > 0 && (
+        <div style="display:flex;gap:10px">
+          {data.links.map((l) => (
+            <a href={l.href} class:list={['btn', { primary: l.primary }]} rel={ext(l.href) ? 'noopener' : undefined}>
+              {l.label}{ext(l.href) && ' ↗'}
+            </a>
+          ))}
+        </div>
+      )}
+    </header>
+
+    <section class="stack">
+      <span class="mono muted" style="font-size:13px">Case study · {data.year} · {data.kind}</span>
+      <h1>{data.title}</h1>
+      <p class="lede">{data.lede}</p>
+      {data.tags.length > 0 && <ul class="tags" aria-label="Stack">{data.tags.map((t) => <li>{t}</li>)}</ul>}
+    </section>
+
+    <article class="prose">
+      <Content />
+    </article>
+
+    <footer class="site">
+      <a href="/" class="mono">← All work</a>
+      {data.related ? (
+        <a href={data.related.href} class="mono">{data.related.label} →</a>
+      ) : next ? (
+        <a href={`/work/${next.id}`} class="mono">Next: {next.data.title} →</a>
+      ) : null}
+    </footer>
+  </main>
+</Base>
