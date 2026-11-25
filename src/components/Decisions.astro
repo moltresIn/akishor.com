@@ -1,0 +1,15 @@
+---
+interface Props { items: { title: string; text: string }[] }
+const { items } = Astro.props;
+---
+<div class="decisions">
+  {items.map((d) => (
+    <div><strong>{d.title}</strong><span>{d.text}</span></div>
+  ))}
+</div>
+<style>
+  .decisions { display: flex; flex-direction: column; gap: 14px; }
+  .decisions div { display: flex; flex-direction: column; font-size: 14px; }
+  strong { font-weight: 500; color: var(--fg); }
+  span { color: var(--muted); }
+</style>
