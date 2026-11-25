@@ -1,0 +1,35 @@
+---
+// Vertical box-and-line diagram used in case studies.
+interface Props {
+  steps: string[];
+  highlight?: number; // index of the accented step
+  branches?: string[]; // final row split into columns
+}
+const { steps, highlight, branches = [] } = Astro.props;
+---
+<div class="flow mono" role="img" aria-label={[...steps, ...branches].join(' → ')}>
+  {steps.map((s, i) => (
+    <Fragment>
+      {i > 0 && <span class="line" />}
+      <div class:list={['box', { hl: i === highlight }]}>{s}</div>
+    </Fragment>
+  ))}
+  {branches.length > 0 && (
+    <Fragment>
+      <span class="line" />
+      <div class="branches" style={`--n:${branches.length}`}>
+        {branches.map((b) => <div class="box soft">{b}</div>)}
+      </div>
+    </Fragment>
+  )}
+</div>
+<style>
+  .flow { display: flex; flex-direction: column; font-size: 13px; margin: 4px 0; color: var(--fg); }
+  .box { border: 1px solid var(--fg); border-radius: 8px; padding: 10px 14px; text-align: center; }
+  .box.hl { border-color: var(--accent); color: var(--accent); }
+  .box.soft { border-color: var(--line); padding: 10px; }
+  .line { height: 20px; width: 1px; background: var(--muted); align-self: center; }
+  .branches { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 8px; }
+  .box { overflow-wrap: anywhere; }
+  @media (max-width: 520px) { .branches { grid-template-columns: 1fr; } }
+</style>
