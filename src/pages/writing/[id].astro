@@ -1,0 +1,33 @@
+---
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../site';
+import { getPublishedPosts, formatDate, readingTime } from '../../lib';
+
+export async function getStaticPaths() {
+  return (await getPublishedPosts()).map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+
+const { entry } = Astro.props;
+const { data } = entry;
+const { Content } = await render(entry);
+---
+<Base title={data.title} description={data.description} type="article">
+  <main class="page post">
+    <a href="/" class="mono muted" style="font-size:14px;margin-bottom:24px">← {SITE.domain}</a>
+    <header class="stack" style="gap:12px;margin-bottom:12px">
+      <span class="mono muted" style="font-size:13px">
+        {data.date ? <time datetime={data.date.toISOString()}>{formatDate(data.date)}</time> : 'Draft'} · {readingTime(entry.body)} min read
+      </span>
+      <h1>{data.title}</h1>
+      <p class="lede" style="color:var(--body)">{data.description}</p>
+    </header>
+    <article class="prose">
+      <Content />
+    </article>
+    <footer class="site" style="margin-top:32px">
+      {data.related && <a href={data.related.href} class="mono">{data.related.label} →</a>}
+      <a href="/#writing" class="mono">All writing</a>
+    </footer>
+  </main>
+</Base>
