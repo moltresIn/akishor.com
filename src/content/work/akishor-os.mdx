@@ -1,0 +1,68 @@
+---
+title: akishor.os
+summary: A Windows 98–style portfolio that runs in the browser — BIOS boot, window manager, MS-DOS prompt, Snake.
+lede: A portfolio disguised as a Windows 98 desktop — it boots, opens windows, and runs a DOS prompt, all in the browser.
+year: "2025–26"
+kind: Personal project
+tags: [React 19, JavaScript, Tailwind CSS, Netlify]
+order: 1
+links:
+  - { label: Boot it, href: "https://os.akishor.com", primary: true }
+---
+import OsArt from '../../components/OsArt.astro';
+import Features from '../../components/Features.astro';
+import Flow from '../../components/Flow.astro';
+import Decisions from '../../components/Decisions.astro';
+
+<OsArt />
+
+## The problem
+
+Most portfolios look the same: a hero, a project grid, fade-ins on scroll. I wanted mine to stand out and to prove frontend skill by being an application, not a page — something with real state, focus and input handling. Windows 98 was the obvious choice: everyone recognises it, I grew up with it, and recreating it meant learning how a window manager actually works.
+
+## What it does
+
+<Features items={[
+  { title: 'BIOS boot', text: 'An Award BIOS POST screen and the Windows 98 splash before the desktop loads.' },
+  { title: 'Window manager', text: 'Open, focus, drag, minimise, maximise and close windows.' },
+  { title: 'MS-DOS prompt', text: 'A command line with help, dir, cd, whoami, neofetch — and commands that open apps.' },
+  { title: 'Apps', text: 'About.exe, Projects, Skills.txt, Contact.app, Notepad and Snake.exe, with a saved high score.' },
+]} />
+
+## Architecture
+
+<Flow
+  steps={['Boot sequence', 'Desktop shell — icons · context menu · Start menu · taskbar', 'Window manager — z-order · focus · drag · minimize']}
+  highlight={2}
+  branches={['Content apps', 'DOS shell', 'Snake']}
+/>
+
+All window state lives in one place: an array in the desktop component, where each window is an object with an id, type, position, size, minimised flag and z-index. Focusing a window gives it the next value from a counter, so stacking order is just a number. Apps are registered in a single config map — title and default size by type — so adding an app is one entry plus a component.
+
+The DOS prompt parses each command itself, and any command that matches an app name (`projects`, `snake`, …) asks the desktop to open that window, so the terminal and the icons share the same code path.
+
+## What was hard
+
+**Making it feel authentic.** The June 2026 rework rebuilt almost everything to match the original: the POST screen and splash, window chrome, a hand-drawn SVG icon set, the Start menu and tray, the classic right-click menu and the clouds wallpaper. Being close is easy; looking right takes detail.
+
+**Dragging and focus.** Windows are moved with pointer events, so mouse, touch and pen all work, and are clamped so they can't be dragged under the taskbar or off screen. On resize, every open window is refitted in an animation frame so nothing ends up out of reach.
+
+## Decisions & trade-offs
+
+<Decisions items={[
+  { title: 'Custom window manager vs a library', text: "Libraries didn't match Windows 98 behaviour — focus, z-order, minimise to the taskbar — so I built it for full control. The cost is owning every edge case." },
+  { title: 'Plain React state, no store library', text: 'One array and a z-index counter cover everything the desktop needs. A store would add a dependency without solving a real problem at this size.' },
+  { title: 'Boot sequence vs time-to-content', text: "The boot is the charm and the cost — visitors wait a few seconds before seeing anything. It's why the main site is now a plain page, with this one a click away." },
+  { title: 'Desktop UI on a phone', text: 'Ten breakpoints scale the desktop down, and on phones windows open full-screen instead of floating — less authentic, but usable.' },
+  { title: 'SEO for an app-shaped site', text: 'Content inside windows is invisible to crawlers, so the page ships a full noscript version of the portfolio, structured data and an llms.txt.' },
+]} />
+
+## How I built it
+
+I designed it and wrote the core window manager and desktop logic. I used AI tools as an assistant for boilerplate, debugging and research.
+
+## What I'd do differently
+
+**Real routes per app.** Each window should have its own URL — `/projects`, `/snake` — so it can be linked to directly and crawled properly, instead of relying on a noscript fallback.
+
+**Accessibility.** Draggable windows are mouse-first. They need keyboard focus management, shortcuts to move between windows, and proper roles so screen readers can follow what's open.
