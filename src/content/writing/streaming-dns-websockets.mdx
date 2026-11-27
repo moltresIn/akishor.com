@@ -1,0 +1,32 @@
+---
+title: Streaming DNS results over WebSockets
+description: Why DNS Lens pushes each resolver's answer the moment it arrives, instead of waiting for all eight.
+date: 2026-08-09
+related: { label: See the DNS Lens case study, href: "/work/dns-lens" }
+---
+
+When you check DNS propagation, the slowest resolver decides how long you stare at a spinner. Cloudflare might answer in milliseconds while another takes seconds — and a plain request–response API makes you wait for both.
+
+## Connect first, then ask
+
+The browser opens a socket before it sends any work. The server replies with `socket:ready`, carrying a `clientId` and a token. The bulk request to `/api/dns-check` includes both, so the server knows exactly which socket to stream to.
+
+```ts
+// server → client, one per resolver
+{ "type": "dns:update",
+  "domain": "example.com",
+  "resolver": "Cloudflare",
+  /* …the answer for this resolver */ }
+```
+
+## Three events are enough
+
+`dns:update` for each answer, `dns:domain-complete` when a domain's resolvers are done, and `dns:job-complete` when the whole batch finishes. The UI never polls — it just reacts.
+
+## What I'd change
+
+**Move shared state out of memory.** Jobs, the cache and rate limits live in the Node process. That's fine for one server, but a restart loses running jobs and a second instance can't see the first one's sockets. Redis would fix both.
+
+**Let clients resume.** If the connection drops mid-job, the results already sent are gone and the job carries on without anyone listening. A job ID the client can reconnect with — plus a replay of what it missed — would make the stream resilient.
+
+**Question WebSockets themselves.** Once a job starts, data only flows one way: server to browser. Server-Sent Events do exactly that over plain HTTP, with automatic reconnection built in. I picked WebSockets first; next time I'd start with SSE and only upgrade if the client needed to talk back.
