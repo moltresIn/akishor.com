@@ -1,0 +1,71 @@
+---
+title: DNS Lens
+summary: Real-time DNS propagation checker — streams results from 8 global resolvers over WebSockets and tells you whether they agree.
+lede: See how a DNS change is resolving around the world — live, one resolver at a time, with a clear answer on whether it has propagated.
+year: "2026"
+kind: Personal project
+tags: [Next.js 16, TypeScript, WebSockets, Three.js, Playwright]
+order: 2
+links:
+  - { label: GitHub, href: "https://github.com/moltresIn/dns-checker", primary: true }
+related: { label: "Read: Streaming DNS results over WebSockets", href: "/writing/streaming-dns-websockets" }
+---
+import DnsArt from '../../components/DnsArt.astro';
+import Stats from '../../components/Stats.astro';
+import Flow from '../../components/Flow.astro';
+import Decisions from '../../components/Decisions.astro';
+
+<DnsArt />
+
+<Stats items={[
+  { value: '8', label: 'global resolvers' },
+  { value: '6', label: 'record types' },
+  { value: '20', label: 'domains per run' },
+  { value: '45s', label: 'cache TTL' },
+]} />
+
+## The problem
+
+After you change a DNS record, propagation checkers make you wait for every resolver, then hand you a wall of raw values. You still have to work out yourself whether they agree. I looked at about ten existing checkers and saw room for a better one: results that appear the moment each resolver answers, and a direct answer to the real question — *has my change landed?*
+
+## How it works
+
+<Flow
+  steps={['Browser opens /ws → receives clientId + token', 'POST /api/dns-check — domains, record type, token', 'Server fans out to 8 resolvers · cache · retries']}
+  highlight={2}
+  branches={['dns:update', 'domain-complete', 'job-complete']}
+/>
+
+The server queries each resolver directly over DNS, using one Node `Resolver` per server. Every answer is pushed over the socket as it arrives: the table fills row by row, the globe marks each resolver, and a timeline records propagation over time.
+
+Once results are in, a consensus engine finds the majority value, the agreement percentage and the outliers, and can check them against the value you expect. Each run is compared with the previous one, so you can see what changed.
+
+## What was hard
+
+**Streaming to the right client.** A bulk job can cover 20 domains across 8 resolvers, and every result has to reach the socket that asked for it — and only that socket. Each job moves through a clear lifecycle (`update` → `domain-complete` → `job-complete`) so the UI never has to guess when it's done.
+
+**Defining "propagated".** Raw answers are easy; meaning is not. Resolvers can return different but valid values, fail, or time out. The consensus engine turns that into one verdict with an agreement score instead of leaving the user to compare rows.
+
+**Staying reliable under load.** DNS servers are slow or unresponsive more often than you'd think. Each query has a 3.5-second timeout and up to three retries, a pool runs at most 6 queries at once, and the server caps active bulk jobs at 12.
+
+## Decisions & trade-offs
+
+<Decisions items={[
+  { title: 'Query resolvers directly, not over DNS-over-HTTPS', text: "Asking each resolver's own IP shows what a real client sees from that resolver. The cost is plain, unencrypted DNS and a long-running server to send it from." },
+  { title: 'A custom Next.js server', text: 'WebSockets and the API live in one Node process — simple to run, but it rules out serverless hosting.' },
+  { title: 'Locked-down sockets', text: 'Jobs must carry the clientId and token issued on connect, plus a matching remote address and an allowed origin. Request bodies are capped at 16 KB and answer values at 512 characters.' },
+  { title: 'Share identical in-flight queries', text: 'Concurrent requests for the same lookup share one promise, on top of a 45-second cache — fewer queries to the resolvers and faster repeat checks.' },
+  { title: 'In-memory cache and rate limit', text: "15 requests a minute per client with no Redis. Fast and dependency-free, but it resets on restart and won't span multiple instances." },
+]} />
+
+## Testing
+
+Playwright end-to-end tests cover the homepage, single-domain streaming, bulk mode and input validation, so the real-time path is tested in a real browser rather than only in unit tests.
+
+## How I built it
+
+I designed the architecture and wrote the core streaming and consensus logic. I used AI tools as an assistant for boilerplate, debugging and research.
+
+## What's next
+
+Deploying it publicly is the next step. I've also researched the market to see whether it could become a product — monitoring and an API are the obvious directions — but that's still exploration.
