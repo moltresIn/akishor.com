@@ -1,0 +1,41 @@
+---
+title: Designing coin-based payments for a work platform
+description: How an internal coin balance lets a freelance platform hold funds until work is approved — and the three problems that come with it.
+date: 2026-10-18
+draft: true
+---
+
+On a freelance platform, paying for work directly is awkward. The client wants to pay only once the work is done; the freelancer wants to know the money exists before starting. On a platform I worked on, the answer was coins: an internal balance that sits between real money and the work.
+
+## Why coins
+
+Coins did two jobs. First, they **hold funds until work is approved**: a client buys coins through a payment gateway, commits them to a piece of work, and they move to the freelancer only on approval. Second, they act as **platform credits**, spent on features inside the product without a gateway round-trip each time.
+
+The trade-off is that the platform now runs a small bank. Every coin has to be accounted for, and three problems show up quickly.
+
+## Problem 1: two operations, one balance
+
+If a user triggers two spends at the same moment, a naive *read balance → check → write new balance* lets both pass the check and spends the same coins twice. The fix was to make the check and the write one atomic operation in MongoDB:
+
+```js
+// Succeeds only if the balance covers the amount — no read-then-write gap.
+const res = await wallets.updateOne(
+  { _id: walletId, balance: { $gte: amount } },
+  { $inc: { balance: -amount } },
+);
+if (res.modifiedCount === 0) throw new Error('Insufficient balance');
+```
+
+The database evaluates the condition and applies the decrement together, so a second concurrent spend sees the reduced balance and fails cleanly.
+
+## Problem 2: webhooks you can't trust blindly
+
+Payment gateways confirm payments through webhooks, and webhooks can arrive late, more than once, or — if the endpoint is found — forged. So a webhook was never treated as proof. Before crediting coins, the server fetched the payment's status from the gateway's API and credited only if the gateway itself said it was paid.
+
+## Problem 3: does the ledger match the money?
+
+Each wallet kept a balance alongside a transaction log of every credit and debit. That makes reads fast, but the balance and the log are two writes, and any failure between them lets them drift. A scheduled reconciliation job compared the gateway's payment records with the transaction log and flagged mismatches, so drift was caught instead of silently compounding.
+
+## What I'd change
+
+[Your honest take — e.g. derive balances from the transaction log (double-entry) instead of storing them separately, or record each gateway payment ID with a unique index so a repeated webhook can never credit twice.]
