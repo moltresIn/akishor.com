@@ -13,6 +13,22 @@ interface Props {
 const { title, description = SITE.tagline, type = 'website' } = Astro.props;
 const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — Software Engineer`;
 const canonical = new URL(Astro.url.pathname.replace(/\.html$/, ''), Astro.site);
+
+// Person schema: ties this site, os.akishor.com, GitHub and LinkedIn to one identity for search engines.
+// Same @id as the PC site's JSON-LD so both describe one person.
+const person = {
+  '@context': 'https://schema.org',
+  '@type': 'Person',
+  '@id': `${SITE.url}/#person`,
+  name: SITE.name,
+  url: `${SITE.url}/`,
+  email: `mailto:${SITE.email}`,
+  jobTitle: 'Software Engineer',
+  worksFor: { '@type': 'Organization', name: 'araCreate' },
+  address: { '@type': 'PostalAddress', addressCountry: 'IN' },
+  knowsAbout: SITE.stack,
+  sameAs: [SITE.github, SITE.linkedin, `${SITE.os}/`],
+};
 ---
 <!doctype html>
 <html lang="en">
@@ -34,6 +50,7 @@ const canonical = new URL(Astro.url.pathname.replace(/\.html$/, ''), Astro.site)
     <meta property="og:url" content={canonical} />
     <meta property="og:site_name" content={SITE.domain} />
     <meta name="twitter:card" content="summary" />
+    <script type="application/ld+json" set:html={JSON.stringify(person)} />
   </head>
   <body>
     <slot />
