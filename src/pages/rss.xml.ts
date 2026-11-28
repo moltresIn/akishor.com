@@ -1,7 +1,7 @@
 import rss from '@astrojs/rss';
 import type { APIContext } from 'astro';
-import { SITE } from '../site';
-import { getPublishedPosts } from '../lib';
+import { SITE } from '@/config/site';
+import { getPublishedPosts } from '@/lib/content';
 
 export async function GET(context: APIContext) {
   const posts = (await getPublishedPosts()).filter((p) => p.data.date);
