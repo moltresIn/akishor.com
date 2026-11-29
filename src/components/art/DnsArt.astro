@@ -28,7 +28,10 @@ const css = [
   show('dl-v', VERDICT),
   `@keyframes dl-spin{0%{transform:scaleX(1)}50%{transform:scaleX(0)}100%{transform:scaleX(1)}}`,
   `@keyframes dl-live{50%{opacity:.25}}`,
-  `.dnsart{width:100%;height:auto;display:block;border-radius:12px;border:1px solid var(--line);background:var(--surface)}`,
+  `.dnsart-wrap{overflow:hidden;border-radius:12px;border:1px solid var(--line);background:var(--surface)}`,
+  `.dnsart{width:100%;height:auto;display:block}`,
+  // Narrow screens: the whole 640-wide scene shrinks its text to ~6px, so show only the results panel (centred, x ~310–630) at 2x.
+  `@media (max-width:520px){.dnsart{width:200%;margin-left:-97%}}`,
   `.dnsart text{font-family:var(--mono);fill:var(--fg)}`,
   `.dnsart .mut{fill:var(--muted)}`,
   `.dnsart .acc{fill:var(--accent)}`,
@@ -46,6 +49,7 @@ const css = [
 ].join('');
 ---
 <style is:inline set:html={css}></style>
+<div class="dnsart-wrap">
 <svg class="dnsart" viewBox="0 0 640 400" role="img" aria-label="Animated DNS Lens: eight resolvers answer one at a time, each marked on a globe, ending in an 8 of 8 consensus verdict">
   <defs>
     <clipPath id="dl-clip"><circle cx="170" cy="200" r="120" /></clipPath>
@@ -91,3 +95,4 @@ const css = [
     <text x="598" y="356" font-size="12" class="mut" text-anchor="end">8/8 agree · 100%</text>
   </g>
 </svg>
+</div>
