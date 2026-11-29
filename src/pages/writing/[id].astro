@@ -12,7 +12,7 @@ const { entry } = Astro.props;
 const { data } = entry;
 const { Content } = await render(entry);
 ---
-<Base title={data.title} description={data.description} type="article">
+<Base title={data.title} description={data.description} type="article" published={data.date}>
   <main class="page post">
     <a href="/" class="mono muted" style="font-size:14px;margin-bottom:24px">← {SITE.domain}</a>
     <header class="stack" style="gap:12px;margin-bottom:12px">
