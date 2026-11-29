@@ -12,7 +12,9 @@ interface Props {
 }
 const { title, description = SITE.tagline, type = 'website' } = Astro.props;
 const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — Software Engineer`;
-const canonical = new URL(Astro.url.pathname.replace(/\.html$/, ''), Astro.site);
+// build.format 'file' gives /index.html for the home page; map it to / rather than /index.
+const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/');
+const canonical = new URL(path, Astro.site);
 
 // Person schema: ties this site, os.akishor.com, GitHub and LinkedIn to one identity for search engines.
 // Same @id as the PC site's JSON-LD so both describe one person.
