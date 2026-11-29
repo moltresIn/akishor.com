@@ -9,8 +9,9 @@ interface Props {
   title?: string;
   description?: string;
   type?: 'website' | 'article';
+  noindex?: boolean;
 }
-const { title, description = SITE.tagline, type = 'website' } = Astro.props;
+const { title, description = SITE.tagline, type = 'website', noindex = false } = Astro.props;
 const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — Software Engineer`;
 // build.format 'file' gives /index.html for the home page; map it to / rather than /index.
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/');
@@ -39,7 +40,7 @@ const person = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{fullTitle}</title>
     <meta name="description" content={description} />
-    <link rel="canonical" href={canonical} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
     <link rel="preload" href={interLatin} as="font" type="font/woff2" crossorigin />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="sitemap" href="/sitemap-index.xml" />
@@ -49,7 +50,7 @@ const person = {
     <meta property="og:type" content={type} />
     <meta property="og:title" content={fullTitle} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={canonical} />
+    {!noindex && <meta property="og:url" content={canonical} />}
     <meta property="og:site_name" content={SITE.domain} />
     <meta name="twitter:card" content="summary" />
     <script type="application/ld+json" set:html={JSON.stringify(person)} />
