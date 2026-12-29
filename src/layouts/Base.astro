@@ -12,8 +12,8 @@ interface Props {
   noindex?: boolean;
   published?: Date;
 }
-const { title, description = SITE.tagline, type = 'website', noindex = false, published } = Astro.props;
-const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — Senior Software Engineer`;
+const { title, description = SITE.description, type = 'website', noindex = false, published } = Astro.props;
+const fullTitle = title ? `${title} — ${SITE.name}` : `${SITE.name} — ${SITE.homeTitle}`;
 // build.format 'file' gives /index.html for the home page; map it to / rather than /index.
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/');
 const canonical = new URL(path, Astro.site);
@@ -33,6 +33,22 @@ const person = {
   knowsAbout: SITE.stack,
   sameAs: [SITE.github, SITE.linkedin, `${SITE.os}/`],
 };
+
+// BlogPosting schema for posts: credits each post to the Person above.
+const post =
+  type === 'article' && published && title
+    ? {
+        '@context': 'https://schema.org',
+        '@type': 'BlogPosting',
+        headline: title,
+        description,
+        datePublished: published.toISOString(),
+        url: canonical.href,
+        mainEntityOfPage: canonical.href,
+        image: new URL('/og.png', Astro.site).href,
+        author: { '@id': `${SITE.url}/#person` },
+      }
+    : undefined;
 ---
 <!doctype html>
 <html lang="en">
@@ -61,6 +77,7 @@ const person = {
     {published && <meta property="article:author" content={`${SITE.url}/`} />}
     <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json" set:html={JSON.stringify(person)} />
+    {post && <script type="application/ld+json" set:html={JSON.stringify(post)} />}
   </head>
   <body>
     <slot />

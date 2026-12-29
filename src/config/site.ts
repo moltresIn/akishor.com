@@ -4,6 +4,10 @@ export const SITE = {
   domain: 'akishor.com',
   url: 'https://akishor.com',
   tagline: 'Software engineer building backend systems, cloud infrastructure, and the product on top of them.',
+  // Home page <title> and meta description: worded for search (role, employer, stack, place).
+  homeTitle: 'Senior Software Engineer at araCreate India · Erode, India',
+  description:
+    'Senior Software Engineer at araCreate India, based in Erode, India. I build backend systems in Node.js and TypeScript, cloud infrastructure on AWS, and the product on top of them.',
   now: 'Senior Software Engineer at araCreate India, building full-stack products and cloud infrastructure.',
   location: 'Erode, India',
   email: 'akishor2001@gmail.com',
